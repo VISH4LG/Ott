@@ -24,6 +24,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
@@ -39,7 +40,7 @@ fun PlayerScreen(channels: List<Channel>, startIndex: Int, onBack: () -> Unit) {
     val player = remember {
         val http = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
-            .setUserAgent("Mozilla/5.0")
+            .setUserAgent(USER_AGENT)
         ExoPlayer.Builder(ctx)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(ctx, http)))
             .build()
@@ -49,7 +50,10 @@ fun PlayerScreen(channels: List<Channel>, startIndex: Int, onBack: () -> Unit) {
     DisposableEffect(player) {
         val l = object : Player.Listener {
             override fun onPlayerError(e: PlaybackException) {
-                error = "Playback error: ${e.errorCodeName}"
+                val c = e.cause
+                val detail = if (c is HttpDataSource.InvalidResponseCodeException)
+                    "HTTP ${c.responseCode}" else e.errorCodeName
+                error = "Playback error: $detail"
             }
         }
         player.addListener(l)
