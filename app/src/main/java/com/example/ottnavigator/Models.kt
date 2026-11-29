@@ -1,5 +1,7 @@
 package com.example.ottnavigator
 
+const val USER_AGENT = "VLC/3.0.18 LibVLC/3.0.18"
+
 data class Playlist(val name: String, val url: String)
 
 data class Channel(
@@ -12,6 +14,7 @@ data class Channel(
 
 object M3uParser {
     private val attr = Regex("""([\w-]+)="([^"]*)"""")
+    private val urlLine = Regex("""^[A-Za-z][A-Za-z0-9+.\-]*://\S+.*""")
 
     fun parse(text: String): List<Channel> {
         val out = ArrayList<Channel>()
@@ -21,7 +24,7 @@ object M3uParser {
         var extGrp: String? = null
 
         for (raw in text.lineSequence()) {
-            val line = raw.trim()
+            val line = raw.trim().trimStart('\uFEFF')
             when {
                 line.startsWith("#EXTINF") -> {
                     val attrs = attr.findAll(line).associate { it.groupValues[1].lowercase() to it.groupValues[2] }
@@ -31,11 +34,9 @@ object M3uParser {
                     name = title.ifBlank { attrs["tvg-name"] ?: "Unknown" }
                 }
                 line.startsWith("#EXTGRP:") -> extGrp = line.removePrefix("#EXTGRP:").trim().ifBlank { null }
-                line.isNotEmpty() && !line.startsWith("#") -> {
-                    val n = name
-                    if (n != null) {
-                        out += Channel(line, n, line, logo, group)
-                    }
+                line.isNotEmpty() && !line.startsWith("#") && urlLine.matches(line) -> {
+                    val n = name ?: line.substringBefore('?').trimEnd('/').substringAfterLast('/').ifBlank { line }
+                    out += Channel(line, n, line, logo, group)
                     name = null; logo = null; group = "Uncategorized"
                 }
             }
