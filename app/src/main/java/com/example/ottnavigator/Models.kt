@@ -1,6 +1,6 @@
 package com.example.ottnavigator
 
-const val USER_AGENT = "VLC/3.0.18 LibVLC/3.0.18"
+const val USER_AGENT = "OTT Navigator/1.7.0.2 (Linux;Android 14) ExoPlayerLib/2.19.1"
 
 data class Playlist(val name: String, val url: String)
 
