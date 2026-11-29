@@ -91,12 +91,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             loading = true
             error = null
             try {
-                val text = withContext(Dispatchers.IO) { fetch(p, refresh) }
-                val parsed = withContext(Dispatchers.Default) { M3uParser.parse(text) }
-                if (active == p) {
-                    channels = parsed
-                    if (parsed.isEmpty()) error = "No channels found in this playlist"
-                }
+                val parsed = withContext(Dispatchers.IO) { loadChannels(p, refresh) }
+                if (active == p) channels = parsed
             } catch (e: Exception) {
                 error = e.message ?: "Failed to load playlist"
                 channels = emptyList()
@@ -106,20 +102,32 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun fetch(p: Playlist, refresh: Boolean): String {
+    private fun loadChannels(p: Playlist, refresh: Boolean): List<Channel> {
         val cache = File(getApplication<Application>().cacheDir, cacheName(p))
-        if (!refresh && cache.exists()) return cache.readText()
-        try {
-            val req = Request.Builder().url(p.url).header("User-Agent", "Mozilla/5.0").build()
+        if (!refresh && cache.exists()) {
+            val cached = M3uParser.parse(cache.readText())
+            if (cached.isNotEmpty()) return cached
+        }
+        val req = Request.Builder()
+            .url(p.url)
+            .header("User-Agent", USER_AGENT)
+            .header("Accept", "*/*")
+            .build()
+        return try {
             client.newCall(req).execute().use { r ->
-                if (!r.isSuccessful) error("HTTP ${r.code}")
-                val body = r.body?.string() ?: error("Empty response")
+                if (!r.isSuccessful) throw IllegalStateException("HTTP ${r.code}")
+                val body = r.body?.string().orEmpty()
+                val parsed = M3uParser.parse(body)
+                if (parsed.isEmpty()) {
+                    val snippet = body.trim().take(200).ifEmpty { "(empty response)" }
+                    throw IllegalStateException("No channels found. Server returned:\n$snippet")
+                }
                 cache.writeText(body)
-                return body
+                parsed
             }
         } catch (e: Exception) {
-            if (cache.exists()) return cache.readText() // offline fallback
-            throw e
+            val fallback = if (cache.exists()) M3uParser.parse(cache.readText()) else emptyList()
+            if (fallback.isNotEmpty()) fallback else throw e
         }
     }
 }
