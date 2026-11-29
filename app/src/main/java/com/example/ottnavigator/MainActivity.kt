@@ -18,9 +18,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
-                Surface(Modifier.fillMaxSize()) { App() }
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    App()
+                }
             }
         }
     }
@@ -28,11 +31,26 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun App(vm: MainViewModel = viewModel()) {
-    var playing by remember { mutableStateOf<Pair<List<Channel>, Int>?>(null) }
-    val p = playing
-    if (p == null) {
-        HomeScreen(vm) { list, index -> playing = list to index }
+    var playing by remember {
+        mutableStateOf<Pair<List<Channel>, Int>?>(null)
+    }
+
+    val currentPlayback = playing
+
+    if (currentPlayback == null) {
+        HomeScreen(
+            vm = vm,
+            onChannelSelected = { channels, selectedIndex ->
+                playing = channels to selectedIndex
+            }
+        )
     } else {
-        PlayerScreen(p.first, p.second) { playing = null }
+        PlayerScreen(
+            channels = currentPlayback.first,
+            initialIndex = currentPlayback.second,
+            onBack = {
+                playing = null
+            }
+        )
     }
 }
