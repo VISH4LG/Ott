@@ -16,6 +16,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
+// Set to true to show the playlist's groups ("folders") as chips again
+private const val SHOW_GROUPS = false
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(vm: MainViewModel, onPlay: (List<Channel>, Int) -> Unit) {
@@ -64,8 +67,10 @@ fun HomeScreen(vm: MainViewModel, onPlay: (List<Channel>, Int) -> Unit) {
         ) {
             item { FilterChip(selected = vm.group == null, onClick = { vm.group = null }, label = { Text("All") }) }
             item { FilterChip(selected = vm.group == FAVORITES, onClick = { vm.group = FAVORITES }, label = { Text(FAVORITES) }) }
-            items(groups) { g ->
-                FilterChip(selected = vm.group == g, onClick = { vm.group = g }, label = { Text(g) })
+            if (SHOW_GROUPS) {
+                items(groups) { g ->
+                    FilterChip(selected = vm.group == g, onClick = { vm.group = g }, label = { Text(g) })
+                }
             }
         }
 
